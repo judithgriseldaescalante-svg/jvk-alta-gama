@@ -1,315 +1,275 @@
-import type {
-  IphoneModel,
-  Product,
-  ProductImage,
-  ProductSpecs,
-} from "@/types/product";
+import type { Product, ProductSpecs } from "@/types/product";
 
 /**
- * ─── Cómo reemplazar las imágenes ───────────────────────────────────────────
- * Hoy todas las fotos apuntan a un placeholder local (`PLACEHOLDER_IMAGE`).
- * Para usar fotos reales de cada equipo:
- *   1. Guardá las fotos en `public/images/products/<id-del-producto>/`
- *      (ej. `public/images/products/iphone-13-pro-256-azul-sierra/front.webp`).
- *      Formato recomendado: .webp o .jpg, proporción 3:4, ~1200x1600 px.
- *   2. En el producto, reemplazá `placeholderGallery(...)` por la lista real:
- *        images: [
- *          { src: "/images/products/<id>/front.webp", alt: "... de frente" },
- *          { src: "/images/products/<id>/back.webp",  alt: "... de espaldas" },
- *        ]
- *   3. No hace falta tocar `next.config.ts`: las rutas locales bajo `public/`
- *      funcionan directo con `next/image`. (Los .svg se sirven sin optimizar.)
+ * ─── Imágenes de prueba y cómo reemplazarlas ────────────────────────────────
+ * Cada modelo usa un SVG local de referencia en `public/images/products/`
+ * (ej. `/images/products/iphone-13-pro.svg`). `next/image` sirve los `.svg`
+ * locales sin optimizar de forma automática, así que no rompen y no hace falta
+ * tocar `next.config.ts`.
+ *
+ * Para usar fotos reales de un equipo:
+ *   1. Guardá las fotos en `public/images/products/<slug>/`
+ *      (ej. `public/images/products/iphone-13-pro-256-azul-sierra/1.webp`).
+ *      Recomendado: .webp o .jpg, proporción 3:4, ~1200x1600 px.
+ *   2. En ese producto, cambiá `thumbnail` por la foto principal e `images`
+ *      por la lista completa de rutas.
  * ────────────────────────────────────────────────────────────────────────────
  */
-export const PLACEHOLDER_IMAGE = "/images/products/placeholder-iphone.svg";
+const imagePath = (file: string) => `/images/products/${file}.svg`;
 
-const GALLERY_VIEWS = ["de frente", "de espaldas", "de perfil"] as const;
+const PLACEHOLDERS = {
+  "iPhone 12 Pro": imagePath("iphone-12-pro"),
+  "iPhone 13": imagePath("iphone-13"),
+  "iPhone 13 Pro": imagePath("iphone-13-pro"),
+  "iPhone 14": imagePath("iphone-14"),
+  "iPhone 14 Pro": imagePath("iphone-14-pro"),
+  "iPhone 15": imagePath("iphone-15"),
+} as const;
 
-function placeholderGallery(name: string): ProductImage[] {
-  return GALLERY_VIEWS.map((view) => ({
-    src: PLACEHOLDER_IMAGE,
-    alt: `${name} ${view}`,
-  }));
-}
+type CatalogModel = keyof typeof PLACEHOLDERS;
 
 const STANDARD_INCLUDES = [
-  "Equipo liberado para cualquier compañía",
+  "Equipo liberado",
   "Cable de carga",
   "Funda de regalo",
 ];
 
+const LIGHTNING = "Lightning";
+const DUAL_SIM = "Nano SIM + eSIM";
+
 /** Factory specs shared by every unit of the same model. */
-export const MODEL_SPECS: Record<IphoneModel, ProductSpecs> = {
+export const MODEL_SPECS: Record<CatalogModel, ProductSpecs> = {
   "iPhone 12 Pro": {
-    display: 'Super Retina XDR OLED de 6,1" (2532 x 1170, 460 ppp)',
-    refreshRate: "60 Hz",
+    screen: 'Super Retina XDR OLED de 6,1" (2532 x 1170)',
     chip: "A14 Bionic",
-    ramGb: 6,
-    rearCamera:
-      "Triple 12 MP: gran angular ƒ/1.6, ultra gran angular ƒ/2.4 y teleobjetivo 2x ƒ/2.0 + escáner LiDAR",
-    frontCamera: "12 MP TrueDepth ƒ/2.2",
-    video: "4K hasta 60 fps, HDR con Dolby Vision",
-    batteryCapacityMah: 2815,
-    connector: "Lightning",
-    biometrics: "Face ID",
-    waterResistance: "IP68 (hasta 6 m durante 30 min)",
-    connectivity: "5G, Wi-Fi 6, Bluetooth 5.0, NFC",
-    magSafe: true,
-    weightGrams: 187,
-    dimensions: "146,7 x 71,5 x 7,4 mm",
-    releaseYear: 2020,
+    camera:
+      "Triple 12 MP (gran angular, ultra gran angular y teleobjetivo 2x) + LiDAR",
+    faceId: true,
+    sim: DUAL_SIM,
+    connector: LIGHTNING,
+    includes: STANDARD_INCLUDES,
   },
   "iPhone 13": {
-    display: 'Super Retina XDR OLED de 6,1" (2532 x 1170, 460 ppp)',
-    refreshRate: "60 Hz",
-    chip: "A15 Bionic (GPU de 4 núcleos)",
-    ramGb: 4,
-    rearCamera: "Doble 12 MP: gran angular ƒ/1.6 y ultra gran angular ƒ/2.4",
-    frontCamera: "12 MP TrueDepth ƒ/2.2",
-    video: "4K hasta 60 fps, HDR con Dolby Vision, Modo Cine",
-    batteryCapacityMah: 3240,
-    connector: "Lightning",
-    biometrics: "Face ID",
-    waterResistance: "IP68 (hasta 6 m durante 30 min)",
-    connectivity: "5G, Wi-Fi 6, Bluetooth 5.0, NFC",
-    magSafe: true,
-    weightGrams: 173,
-    dimensions: "146,7 x 71,5 x 7,65 mm",
-    releaseYear: 2021,
+    screen: 'Super Retina XDR OLED de 6,1" (2532 x 1170)',
+    chip: "A15 Bionic",
+    camera: "Doble 12 MP (gran angular y ultra gran angular), Modo Cine",
+    faceId: true,
+    sim: DUAL_SIM,
+    connector: LIGHTNING,
+    includes: STANDARD_INCLUDES,
   },
   "iPhone 13 Pro": {
-    display:
-      'Super Retina XDR OLED de 6,1" con ProMotion (2532 x 1170, 460 ppp)',
-    refreshRate: "Hasta 120 Hz (ProMotion)",
+    screen: 'Super Retina XDR OLED de 6,1" con ProMotion 120 Hz',
     chip: "A15 Bionic (GPU de 5 núcleos)",
-    ramGb: 6,
-    rearCamera:
-      "Triple 12 MP: gran angular ƒ/1.5, ultra gran angular ƒ/1.8 y teleobjetivo 3x ƒ/2.8 + escáner LiDAR",
-    frontCamera: "12 MP TrueDepth ƒ/2.2",
-    video: "4K hasta 60 fps, ProRes, Modo Cine, Dolby Vision",
-    batteryCapacityMah: 3095,
-    connector: "Lightning",
-    biometrics: "Face ID",
-    waterResistance: "IP68 (hasta 6 m durante 30 min)",
-    connectivity: "5G, Wi-Fi 6, Bluetooth 5.0, NFC",
-    magSafe: true,
-    weightGrams: 204,
-    dimensions: "146,7 x 71,5 x 7,65 mm",
-    releaseYear: 2021,
+    camera:
+      "Triple 12 MP (gran angular, ultra gran angular y teleobjetivo 3x) + LiDAR, ProRes",
+    faceId: true,
+    sim: DUAL_SIM,
+    connector: LIGHTNING,
+    includes: STANDARD_INCLUDES,
   },
   "iPhone 14": {
-    display: 'Super Retina XDR OLED de 6,1" (2532 x 1170, 460 ppp)',
-    refreshRate: "60 Hz",
+    screen: 'Super Retina XDR OLED de 6,1" (2532 x 1170)',
     chip: "A15 Bionic (GPU de 5 núcleos)",
-    ramGb: 6,
-    rearCamera: "Doble 12 MP: gran angular ƒ/1.5 y ultra gran angular ƒ/2.4",
-    frontCamera: "12 MP TrueDepth ƒ/1.9 con enfoque automático",
-    video: "4K hasta 60 fps, Modo Acción, Modo Cine en 4K",
-    batteryCapacityMah: 3279,
-    connector: "Lightning",
-    biometrics: "Face ID",
-    waterResistance: "IP68 (hasta 6 m durante 30 min)",
-    connectivity: "5G, Wi-Fi 6, Bluetooth 5.3, NFC, Detección de Choques",
-    magSafe: true,
-    weightGrams: 172,
-    dimensions: "146,7 x 71,5 x 7,8 mm",
-    releaseYear: 2022,
+    camera: "Doble 12 MP (gran angular y ultra gran angular), Modo Acción",
+    faceId: true,
+    sim: DUAL_SIM,
+    connector: LIGHTNING,
+    includes: STANDARD_INCLUDES,
   },
   "iPhone 14 Pro": {
-    display:
-      'Super Retina XDR OLED de 6,1" con ProMotion, Siempre Activa y Dynamic Island (2556 x 1179, 460 ppp)',
-    refreshRate: "Hasta 120 Hz (ProMotion)",
+    screen:
+      'Super Retina XDR OLED de 6,1" con ProMotion 120 Hz, Siempre Activa y Dynamic Island',
     chip: "A16 Bionic",
-    ramGb: 6,
-    rearCamera:
-      "48 MP principal ƒ/1.78, 12 MP ultra gran angular ƒ/2.2 y 12 MP teleobjetivo 3x ƒ/2.8 + escáner LiDAR",
-    frontCamera: "12 MP TrueDepth ƒ/1.9 con enfoque automático",
-    video: "4K hasta 60 fps, ProRes, Modo Acción, Modo Cine en 4K",
-    batteryCapacityMah: 3200,
-    connector: "Lightning",
-    biometrics: "Face ID",
-    waterResistance: "IP68 (hasta 6 m durante 30 min)",
-    connectivity: "5G, Wi-Fi 6, Bluetooth 5.3, NFC, Detección de Choques",
-    magSafe: true,
-    weightGrams: 206,
-    dimensions: "147,5 x 71,5 x 7,85 mm",
-    releaseYear: 2022,
+    camera:
+      "48 MP principal + 12 MP ultra gran angular + 12 MP teleobjetivo 3x + LiDAR",
+    faceId: true,
+    sim: DUAL_SIM,
+    connector: LIGHTNING,
+    includes: STANDARD_INCLUDES,
   },
   "iPhone 15": {
-    display:
-      'Super Retina XDR OLED de 6,1" con Dynamic Island (2556 x 1179, 460 ppp)',
-    refreshRate: "60 Hz",
+    screen: 'Super Retina XDR OLED de 6,1" con Dynamic Island',
     chip: "A16 Bionic",
-    ramGb: 6,
-    rearCamera:
-      "48 MP principal ƒ/1.6 (zoom 2x calidad óptica) y 12 MP ultra gran angular ƒ/2.4",
-    frontCamera: "12 MP TrueDepth ƒ/1.9 con enfoque automático",
-    video: "4K hasta 60 fps, Modo Acción, Modo Cine en 4K",
-    batteryCapacityMah: 3349,
+    camera: "48 MP principal (zoom 2x) + 12 MP ultra gran angular",
+    faceId: true,
+    sim: DUAL_SIM,
     connector: "USB-C",
-    biometrics: "Face ID",
-    waterResistance: "IP68 (hasta 6 m durante 30 min)",
-    connectivity: "5G, Wi-Fi 6, Bluetooth 5.3, NFC, Detección de Choques",
-    magSafe: true,
-    weightGrams: 171,
-    dimensions: "147,6 x 71,6 x 7,8 mm",
-    releaseYear: 2023,
+    includes: STANDARD_INCLUDES,
   },
 };
 
-type ProductInput = Omit<Product, "name" | "images" | "specs" | "includes"> &
-  Partial<Pick<Product, "includes">>;
+type ProductInput = Omit<
+  Product,
+  "id" | "model" | "currency" | "thumbnail" | "images" | "specs"
+> & { model: CatalogModel };
 
 function buildProduct(input: ProductInput): Product {
-  const name = `${input.model} ${input.storageGb} GB ${input.color}`;
+  const placeholder = PLACEHOLDERS[input.model];
   return {
     ...input,
-    name,
-    includes: input.includes ?? STANDARD_INCLUDES,
-    images: placeholderGallery(name),
+    id: input.slug,
+    currency: "ARS",
+    thumbnail: placeholder,
+    images: [placeholder, placeholder, placeholder],
     specs: MODEL_SPECS[input.model],
   };
 }
 
+/** Prices are reference values in ARS, to be adjusted by the store. */
 export const products: Product[] = [
   buildProduct({
-    id: "iphone-15-128-negro",
+    slug: "iphone-15-128-negro",
     model: "iPhone 15",
-    storageGb: 128,
+    storage: "128 GB",
     color: "Negro",
-    batteryHealth: 98,
+    batteryHealth: 97,
     condition: "Impecable",
-    status: "disponible",
-    priceUsd: 589,
-    featured: true,
+    conditionNotes: "Sin marcas ni rayones, siempre usado con funda y vidrio.",
     description:
-      "Prácticamente sin uso, siempre con funda y vidrio templado. Sin marcas ni rayones.",
-    warrantyDays: 90,
+      "iPhone 15 con USB-C y Dynamic Island, prácticamente sin uso. Ideal para quien busca lo más reciente a mejor precio.",
+    price: 1050000,
+    status: "disponible",
+    featured: true,
+    createdAt: "2026-11-28",
   }),
   buildProduct({
-    id: "iphone-14-pro-256-morado-oscuro",
+    slug: "iphone-14-pro-256-morado-oscuro",
     model: "iPhone 14 Pro",
-    storageGb: 256,
+    storage: "256 GB",
     color: "Morado oscuro",
     batteryHealth: 93,
     condition: "Excelente",
-    status: "disponible",
-    priceUsd: 579,
-    featured: true,
+    conditionNotes:
+      "Pantalla perfecta. Micro roce casi imperceptible en una esquina del marco.",
     description:
-      "Pantalla perfecta. Marco de acero con un micro roce casi imperceptible en una esquina.",
-    warrantyDays: 90,
+      "Cámara de 48 MP, pantalla Siempre Activa y 256 GB para fotos y video sin preocuparte por el espacio.",
+    price: 1100000,
+    status: "disponible",
+    featured: true,
+    createdAt: "2026-11-27",
   }),
   buildProduct({
-    id: "iphone-14-pro-128-negro-espacial",
+    slug: "iphone-14-pro-128-negro-espacial",
     model: "iPhone 14 Pro",
-    storageGb: 128,
+    storage: "128 GB",
     color: "Negro espacial",
     batteryHealth: 89,
     condition: "Muy bueno",
-    status: "vendido",
-    priceUsd: 519,
-    featured: false,
-    description:
+    conditionNotes:
       "Detalles leves de uso en el marco. Pantalla y cámaras sin rayones.",
-    warrantyDays: 60,
+    description:
+      "Gama Pro con Dynamic Island y triple cámara. Excelente rendimiento con el chip A16.",
+    price: 980000,
+    status: "agotado",
+    featured: true,
+    createdAt: "2026-11-20",
   }),
   buildProduct({
-    id: "iphone-14-128-morado",
+    slug: "iphone-14-128-morado",
     model: "iPhone 14",
-    storageGb: 128,
+    storage: "128 GB",
     color: "Morado",
     batteryHealth: 92,
     condition: "Impecable",
-    status: "disponible",
-    priceUsd: 409,
-    featured: true,
+    conditionNotes: "Estado de exhibición, sin marcas visibles.",
     description:
-      "Estado de exhibición. Usado siempre con protector de pantalla y funda.",
-    warrantyDays: 90,
+      "iPhone 14 con Modo Acción y Detección de Choques. Muy cuidado, batería en gran estado.",
+    price: 820000,
+    status: "disponible",
+    featured: true,
+    createdAt: "2026-11-25",
   }),
   buildProduct({
-    id: "iphone-13-pro-512-grafito",
+    slug: "iphone-13-pro-512-grafito",
     model: "iPhone 13 Pro",
-    storageGb: 512,
+    storage: "512 GB",
     color: "Grafito",
     batteryHealth: 88,
     condition: "Excelente",
-    status: "vendido",
-    priceUsd: 499,
-    featured: false,
+    conditionNotes: "Marco y vidrio trasero en muy buen estado.",
     description:
-      "Mucho espacio para fotos y video ProRes. Marco y vidrio trasero en muy buen estado.",
-    warrantyDays: 60,
+      "512 GB para grabar en ProRes. Pantalla ProMotion de 120 Hz súper fluida.",
+    price: 900000,
+    status: "agotado",
+    featured: false,
+    createdAt: "2026-11-15",
   }),
   buildProduct({
-    id: "iphone-13-pro-256-azul-sierra",
+    slug: "iphone-13-pro-256-azul-sierra",
     model: "iPhone 13 Pro",
-    storageGb: 256,
+    storage: "256 GB",
     color: "Azul Sierra",
     batteryHealth: 90,
     condition: "Impecable",
-    status: "disponible",
-    priceUsd: 449,
-    featured: true,
+    conditionNotes:
+      "Sin marcas visibles, pantalla ProMotion en perfecto estado.",
     description:
-      "Sin marcas visibles. Pantalla ProMotion de 120 Hz en perfecto estado.",
-    warrantyDays: 90,
+      "Triple cámara con teleobjetivo 3x y LiDAR. Un Pro muy completo en un estado impecable.",
+    price: 850000,
+    status: "disponible",
+    featured: true,
+    createdAt: "2026-11-24",
   }),
   buildProduct({
-    id: "iphone-13-256-azul",
+    slug: "iphone-13-256-azul",
     model: "iPhone 13",
-    storageGb: 256,
+    storage: "256 GB",
     color: "Azul",
-    batteryHealth: 86,
-    condition: "Muy bueno",
-    status: "vendido",
-    priceUsd: 359,
-    featured: false,
-    description:
-      "Algunos micro rayones en el marco de aluminio. Pantalla impecable.",
-    warrantyDays: 60,
-  }),
-  buildProduct({
-    id: "iphone-13-128-medianoche",
-    model: "iPhone 13",
-    storageGb: 128,
-    color: "Medianoche",
-    batteryHealth: 89,
-    condition: "Excelente",
-    status: "disponible",
-    priceUsd: 329,
-    featured: true,
-    description:
-      "Muy bien cuidado. Un detalle mínimo en el borde inferior, visible solo de cerca.",
-    warrantyDays: 90,
-  }),
-  buildProduct({
-    id: "iphone-12-pro-256-grafito",
-    model: "iPhone 12 Pro",
-    storageGb: 256,
-    color: "Grafito",
     batteryHealth: 87,
     condition: "Excelente",
-    status: "disponible",
-    priceUsd: 339,
-    featured: false,
+    conditionNotes:
+      "Un detalle mínimo en el borde inferior, visible solo de cerca.",
     description:
-      "Triple cámara con LiDAR funcionando al 100 %. Pantalla y vidrio trasero sin rayones.",
-    warrantyDays: 60,
+      "Doble cámara con Modo Cine y 256 GB. Gran autonomía y rendimiento con el A15.",
+    price: 720000,
+    status: "disponible",
+    featured: false,
+    createdAt: "2026-11-22",
   }),
   buildProduct({
-    id: "iphone-12-pro-128-azul-pacifico",
+    slug: "iphone-13-128-medianoche",
+    model: "iPhone 13",
+    storage: "128 GB",
+    color: "Medianoche",
+    batteryHealth: 86,
+    condition: "Muy bueno",
+    conditionNotes: "Algunos micro rayones en el marco de aluminio.",
+    description:
+      "iPhone 13 confiable para el día a día, con pantalla OLED y Face ID.",
+    price: 650000,
+    status: "agotado",
+    featured: false,
+    createdAt: "2026-11-12",
+  }),
+  buildProduct({
+    slug: "iphone-12-pro-256-azul-pacifico",
     model: "iPhone 12 Pro",
-    storageGb: 128,
+    storage: "256 GB",
     color: "Azul Pacífico",
     batteryHealth: 84,
-    condition: "Muy bueno",
-    status: "vendido",
-    priceUsd: 299,
-    featured: false,
+    condition: "Excelente",
+    conditionNotes: "Pantalla y vidrio trasero sin rayones.",
     description:
-      "Marcas leves de uso en el marco de acero. Funciona perfecto, ideal como primer iPhone Pro.",
-    warrantyDays: 60,
+      "Triple cámara con LiDAR funcionando al 100 %. Acero inoxidable y MagSafe.",
+    price: 600000,
+    status: "agotado",
+    featured: false,
+    createdAt: "2026-11-08",
+  }),
+  buildProduct({
+    slug: "iphone-12-pro-128-grafito",
+    model: "iPhone 12 Pro",
+    storage: "128 GB",
+    color: "Grafito",
+    batteryHealth: 85,
+    condition: "Muy bueno",
+    conditionNotes: "Marcas leves de uso en el marco de acero.",
+    description:
+      "La puerta de entrada a la gama Pro: triple cámara y 5G a un precio accesible.",
+    price: 550000,
+    status: "disponible",
+    featured: false,
+    createdAt: "2026-11-18",
   }),
 ];

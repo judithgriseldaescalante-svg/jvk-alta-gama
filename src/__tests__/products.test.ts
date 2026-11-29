@@ -2,50 +2,40 @@ import { describe, expect, it } from "vitest";
 import { MODEL_SPECS, products } from "@/data/products";
 
 describe("products catalog", () => {
-  it("has between 8 and 10 devices", () => {
-    expect(products.length).toBeGreaterThanOrEqual(8);
-    expect(products.length).toBeLessThanOrEqual(10);
-  });
-
-  it("uses unique ids", () => {
-    const ids = products.map((p) => p.id);
-    expect(new Set(ids).size).toBe(ids.length);
+  it("has 10 devices with unique ids and slugs", () => {
+    expect(products).toHaveLength(10);
+    expect(new Set(products.map((p) => p.id)).size).toBe(products.length);
+    expect(new Set(products.map((p) => p.slug)).size).toBe(products.length);
   });
 
   it("includes the required models", () => {
     const models = new Set(products.map((p) => p.model));
-    for (const model of [
-      "iPhone 12 Pro",
-      "iPhone 13",
-      "iPhone 13 Pro",
-      "iPhone 14",
-      "iPhone 14 Pro",
-      "iPhone 15",
-    ]) {
+    for (const model of Object.keys(MODEL_SPECS)) {
       expect(models).toContain(model);
     }
   });
 
-  it("meets the featured and status minimums", () => {
+  it("meets the featured and status counts", () => {
     expect(products.filter((p) => p.featured).length).toBeGreaterThanOrEqual(5);
-    expect(
-      products.filter((p) => p.status === "vendido").length,
-    ).toBeGreaterThanOrEqual(4);
-    expect(
-      products.filter((p) => p.status === "disponible").length,
-    ).toBeGreaterThanOrEqual(6);
+    expect(products.filter((p) => p.status === "agotado")).toHaveLength(4);
+    expect(products.filter((p) => p.status === "disponible")).toHaveLength(6);
   });
 
-  it("keeps battery health in a realistic used range (84%-98%)", () => {
+  it("keeps battery health between 84% and 98%", () => {
     for (const p of products) {
       expect(p.batteryHealth).toBeGreaterThanOrEqual(84);
       expect(p.batteryHealth).toBeLessThanOrEqual(98);
     }
   });
 
-  it("varies storage capacities", () => {
-    const capacities = new Set(products.map((p) => p.storageGb));
-    for (const gb of [128, 256, 512]) expect(capacities).toContain(gb);
+  it("varies storage and condition", () => {
+    const storage = new Set(products.map((p) => p.storage));
+    for (const s of ["128 GB", "256 GB", "512 GB"])
+      expect(storage).toContain(s);
+    const conditions = new Set(products.map((p) => p.condition));
+    for (const c of ["Impecable", "Excelente", "Muy bueno"]) {
+      expect(conditions).toContain(c);
+    }
   });
 
   it("never labels a device as new", () => {
@@ -54,18 +44,25 @@ describe("products catalog", () => {
     }
   });
 
-  it("has positive prices, images with alt text and full specs", () => {
+  it("uses ARS prices, valid ISO dates and local images", () => {
     for (const p of products) {
-      expect(p.priceUsd).toBeGreaterThan(0);
+      expect(p.currency).toBe("ARS");
+      expect(p.price).toBeGreaterThan(0);
+      expect(p.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Number.isNaN(Date.parse(p.createdAt))).toBe(false);
+      for (const src of [p.thumbnail, ...p.images]) {
+        expect(src).toMatch(/^\/images\/products\//);
+      }
       expect(p.images.length).toBeGreaterThan(0);
-      for (const img of p.images) {
-        expect(img.src.startsWith("/")).toBe(true);
-        expect(img.alt.length).toBeGreaterThan(0);
-      }
-      expect(p.specs).toEqual(MODEL_SPECS[p.model]);
-      for (const value of Object.values(p.specs)) {
-        expect(value).not.toBe("");
-      }
+    }
+  });
+
+  it("has complete specs", () => {
+    for (const p of products) {
+      const { includes, faceId, ...textSpecs } = p.specs;
+      expect(faceId).toBe(true);
+      expect(includes.length).toBeGreaterThan(0);
+      for (const value of Object.values(textSpecs)) expect(value).not.toBe("");
     }
   });
 });

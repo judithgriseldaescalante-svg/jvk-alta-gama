@@ -1,70 +1,43 @@
-/**
- * Domain contract for the JVK Alta Gama catalog.
- * Every device is USED: there is intentionally no "new" condition.
- */
+export type ProductCondition = "Impecable" | "Excelente" | "Muy bueno";
 
-/** Availability shown in the card badge ("Disponible" / "Agotado" in the UI). */
-export type ProductStatus = "disponible" | "vendido";
+export type StorageOption = "64 GB" | "128 GB" | "256 GB" | "512 GB" | "1 TB";
 
-/** Cosmetic grade of a used device, from best to worst. */
-export type CosmeticCondition = "Impecable" | "Excelente" | "Muy bueno";
+export type ProductStatus = "disponible" | "agotado";
 
-export type StorageCapacityGb = 64 | 128 | 256 | 512 | 1024;
-
-export type IphoneModel =
-  | "iPhone 12 Pro"
-  | "iPhone 13"
-  | "iPhone 13 Pro"
-  | "iPhone 14"
-  | "iPhone 14 Pro"
-  | "iPhone 15";
-
-export interface ProductImage {
-  /** Path under `public/` (e.g. `/images/products/<id>/front.webp`). */
-  src: string;
-  /** Spanish alt text for accessibility. */
-  alt: string;
-}
+export type CurrencyCode = "ARS";
 
 export interface ProductSpecs {
-  display: string;
-  refreshRate: string;
+  screen: string;
   chip: string;
-  ramGb: number;
-  rearCamera: string;
-  frontCamera: string;
-  video: string;
-  batteryCapacityMah: number;
-  connector: "Lightning" | "USB-C";
-  biometrics: "Face ID";
-  waterResistance: string;
-  connectivity: string;
-  magSafe: boolean;
-  weightGrams: number;
-  dimensions: string;
-  releaseYear: number;
+  camera: string;
+  faceId: boolean;
+  sim: string;
+  connector: string;
+  includes: string[];
 }
 
 export interface Product {
-  /** Unique, URL-safe identifier. */
   id: string;
-  model: IphoneModel;
-  /** Display name, e.g. "iPhone 13 Pro 256 GB Azul Sierra". */
-  name: string;
-  storageGb: StorageCapacityGb;
+  slug: string;
+  model: string; // Ej: "iPhone 13 Pro"
+  storage: StorageOption;
   color: string;
-  /** Real battery health percentage (0-100). */
-  batteryHealth: number;
-  condition: CosmeticCondition;
+  batteryHealth: number; // Porcentaje real (ej: 92)
+  condition: ProductCondition;
+  conditionNotes: string; // Detalle estético breve del equipo usado
+  description: string; // Descripción real tomada de Instagram
+  price: number;
+  currency: CurrencyCode;
+  thumbnail: string; // Imagen principal (ideal recortada o limpia para la tira superior)
+  images: string[]; // Galería completa de fotos reales de Instagram
   status: ProductStatus;
-  priceUsd: number;
-  /** Shown in the home carousel. */
-  featured: boolean;
-  /** Short cosmetic/usage description in Spanish. */
-  description: string;
-  /** What is delivered with the device, in Spanish. */
-  includes: string[];
-  warrantyDays: number;
-  images: ProductImage[];
+  featured: boolean; // Si aparece en el carrusel principal
+  createdAt: string; // Fecha ISO de carga (ej: "2026-11-28") para ordenar últimos cargados
   specs: ProductSpecs;
+}
+
+export interface CatalogFiltersState {
+  model: string | null;
+  storage: StorageOption | null;
+  search: string;
 }
