@@ -45,6 +45,7 @@ export function LatestArrivalsStrip({
                     alt={`${product.model} ${product.color}`}
                     fill
                     sizes="80px"
+                    loading={index === 0 ? "eager" : undefined}
                     className="object-contain transition-transform duration-200 group-hover:scale-105"
                   />
                 </span>

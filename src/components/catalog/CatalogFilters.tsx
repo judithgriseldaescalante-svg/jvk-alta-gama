@@ -3,6 +3,26 @@
 import { X } from "lucide-react";
 import type { CatalogFiltersState, StorageOption } from "@/types/product";
 
+export type PriceRangeId = "lte-500k" | "500k-800k" | "gte-800k";
+
+export const PRICE_RANGES: { id: PriceRangeId; label: string }[] = [
+  { id: "lte-500k", label: "Hasta $500.000" },
+  { id: "500k-800k", label: "$500.000 – $800.000" },
+  { id: "gte-800k", label: "$800.000 o más" },
+];
+
+/** Rangos inclusivos en ARS: 500.000 y 800.000 pertenecen a dos rangos. */
+export function matchesPriceRange(price: number, range: PriceRangeId): boolean {
+  switch (range) {
+    case "lte-500k":
+      return price <= 500000;
+    case "500k-800k":
+      return price >= 500000 && price <= 800000;
+    case "gte-800k":
+      return price >= 800000;
+  }
+}
+
 interface CatalogFiltersProps {
   availableModels: string[];
   availableStorages: StorageOption[];
@@ -11,6 +31,8 @@ interface CatalogFiltersProps {
   onStorageChange: (storage: StorageOption | null) => void;
   onResetFilters: () => void;
   totalResults?: number;
+  selectedPriceRange?: PriceRangeId | null;
+  onPriceRangeChange?: (range: PriceRangeId | null) => void;
 }
 
 const CHIP_BASE =
@@ -19,9 +41,14 @@ const CHIP_IDLE =
   "border-slate-200 bg-white text-[#0F172A] hover:border-[#0F2342]/40 hover:bg-[#EBF0F7]";
 const CHIP_ACTIVE = "border-[#0F2342] bg-[#0F2342] text-white";
 
+interface ChipOption<T extends string> {
+  value: T;
+  label: string;
+}
+
 interface ChipGroupProps<T extends string> {
   label: string;
-  options: T[];
+  options: ChipOption<T>[];
   selected: T | null;
   onChange: (value: T | null) => void;
 }
@@ -48,16 +75,16 @@ function ChipGroup<T extends string>({
             Todos
           </button>
           {options.map((option) => {
-            const active = option === selected;
+            const active = option.value === selected;
             return (
               <button
-                key={option}
+                key={option.value}
                 type="button"
                 aria-pressed={active}
-                onClick={() => onChange(active ? null : option)}
+                onClick={() => onChange(active ? null : option.value)}
                 className={`${CHIP_BASE} ${active ? CHIP_ACTIVE : CHIP_IDLE}`}
               >
-                {option}
+                {option.label}
               </button>
             );
           })}
@@ -67,6 +94,9 @@ function ChipGroup<T extends string>({
   );
 }
 
+const asOptions = <T extends string>(values: T[]): ChipOption<T>[] =>
+  values.map((value) => ({ value, label: value }));
+
 export function CatalogFilters({
   availableModels,
   availableStorages,
@@ -75,26 +105,40 @@ export function CatalogFilters({
   onStorageChange,
   onResetFilters,
   totalResults,
+  selectedPriceRange = null,
+  onPriceRangeChange,
 }: CatalogFiltersProps) {
   const hasActiveFilters =
     filters.model !== null ||
     filters.storage !== null ||
+    selectedPriceRange !== null ||
     filters.search.trim() !== "";
 
   return (
     <div className="flex flex-col gap-4">
       <ChipGroup
         label="Modelo"
-        options={availableModels}
+        options={asOptions(availableModels)}
         selected={filters.model}
         onChange={onModelChange}
       />
       <ChipGroup
         label="Almacenamiento"
-        options={availableStorages}
+        options={asOptions(availableStorages)}
         selected={filters.storage}
         onChange={onStorageChange}
       />
+      {onPriceRangeChange && (
+        <ChipGroup
+          label="Precio"
+          options={PRICE_RANGES.map(({ id, label }) => ({
+            value: id,
+            label,
+          }))}
+          selected={selectedPriceRange}
+          onChange={onPriceRangeChange}
+        />
+      )}
       <div className="flex min-h-9 items-center justify-between gap-3">
         {totalResults !== undefined ? (
           <p aria-live="polite" className="text-sm text-slate-600">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import type { Product } from "@/types/product";
@@ -9,28 +9,6 @@ interface InteractiveCarouselProps {
   products: Product[];
   onSelectProduct: (product: Product) => void;
 }
-
-type Tone = "light" | "dark";
-
-const TONE_CLASSES: Record<
-  Tone,
-  { title: string; meta: string; badge: string; cta: string }
-> = {
-  // Light backdrop (white bottom of the banner): dark text
-  light: {
-    title: "text-[#0F172A]",
-    meta: "text-slate-700",
-    badge: "bg-[#0F2342] text-white",
-    cta: "bg-[#0F2342] text-white hover:bg-[#1A365D]",
-  },
-  // Dark backdrop: light text
-  dark: {
-    title: "text-white",
-    meta: "text-slate-200",
-    badge: "bg-[#EBF0F7] text-[#0F2342]",
-    cta: "bg-white text-[#0F2342] hover:bg-[#EBF0F7]",
-  },
-};
 
 function formatPrice(price: number, currency: string): string {
   return new Intl.NumberFormat("es-AR", {
@@ -44,56 +22,30 @@ function conditionLabel(product: Product): string {
   return `${product.condition} · ${product.batteryHealth}%`;
 }
 
-/** Banner photo shown in the carousel: first gallery image, thumbnail as fallback. */
-function bannerSrc(product: Product): string {
-  return product.images[0] ?? product.thumbnail;
+const DESKTOP_QUERY = "(min-width: 768px)";
+
+function subscribeDesktop(onChange: () => void) {
+  const mql = window.matchMedia(DESKTOP_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
 }
 
 /**
- * Samples the bottom strip of the banner (where the text sits) and returns
- * whether the backdrop is light or dark, so text can switch colour to stay legible.
- * Defaults to "light" (the banners fade to white at the bottom) until measured.
+ * `null` on the server and during hydration (both views are rendered and CSS
+ * hides one); afterwards only the active breakpoint's view stays mounted, so
+ * `fill` images never live inside a `display: none` branch.
  */
-function useBackdropTone(src: string): Tone {
-  const [measured, setMeasured] = useState<{ src: string; tone: Tone } | null>(
-    null,
+function useIsDesktop(): boolean | null {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => null,
   );
+}
 
-  useEffect(() => {
-    let cancelled = false;
-    const img = new window.Image();
-    img.onload = () => {
-      try {
-        const size = 24;
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0, size, size);
-        // Bottom 30% of the image
-        const startRow = Math.floor(size * 0.7);
-        const { data } = ctx.getImageData(0, startRow, size, size - startRow);
-        let sum = 0;
-        for (let i = 0; i < data.length; i += 4) {
-          sum +=
-            (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) /
-            255;
-        }
-        const luminance = sum / (data.length / 4);
-        if (!cancelled)
-          setMeasured({ src, tone: luminance > 0.5 ? "light" : "dark" });
-      } catch {
-        // Canvas unavailable: keep the default tone.
-      }
-    };
-    img.src = src;
-    return () => {
-      cancelled = true;
-    };
-  }, [src]);
-
-  return measured?.src === src ? measured.tone : "light";
+/** Banner photo shown in the carousel: first gallery image, thumbnail as fallback. */
+function bannerSrc(product: Product): string {
+  return product.images[0] ?? product.thumbnail;
 }
 
 /** Blurred, vertically stretched copy of the banner: the frame matches its gradient. */
@@ -114,6 +66,7 @@ export function InteractiveCarousel({
   products,
   onSelectProduct,
 }: InteractiveCarouselProps) {
+  const isDesktop = useIsDesktop();
   const featured = useMemo(
     () => products.filter((p) => p.featured && p.status === "disponible"),
     [products],
@@ -127,8 +80,12 @@ export function InteractiveCarousel({
         <h2 className="mb-4 text-xl font-semibold tracking-tight text-[#0F172A] md:mb-6 md:text-3xl">
           Destacados
         </h2>
-        <DesktopAccordion products={featured} onSelect={onSelectProduct} />
-        <MobileSnapCarousel products={featured} onSelect={onSelectProduct} />
+        {isDesktop !== false && (
+          <DesktopAccordion products={featured} onSelect={onSelectProduct} />
+        )}
+        {isDesktop !== true && (
+          <MobileSnapCarousel products={featured} onSelect={onSelectProduct} />
+        )}
       </div>
     </section>
   );
@@ -148,9 +105,10 @@ function DesktopAccordion({ products, onSelect }: ViewProps) {
 
   return (
     <ul className="hidden h-[480px] gap-3 md:flex">
-      {products.map((product) => (
+      {products.map((product, index) => (
         <DesktopCard
           key={product.id}
+          eager={index === 0}
           product={product}
           active={product.id === currentId}
           onActivate={() => setActiveId(product.id)}
@@ -162,6 +120,7 @@ function DesktopAccordion({ products, onSelect }: ViewProps) {
 }
 
 interface DesktopCardProps {
+  eager?: boolean;
   product: Product;
   active: boolean;
   onActivate: () => void;
@@ -169,6 +128,7 @@ interface DesktopCardProps {
 }
 
 function DesktopCard({
+  eager,
   product,
   active,
   onActivate,
@@ -176,7 +136,6 @@ function DesktopCard({
 }: DesktopCardProps) {
   const reduceMotion = useReducedMotion();
   const src = bannerSrc(product);
-  const tone = TONE_CLASSES[useBackdropTone(src)];
 
   return (
     <motion.li
@@ -217,6 +176,7 @@ function DesktopCard({
             alt={`${product.model} ${product.color}`}
             fill
             sizes="270px"
+            loading={eager ? "eager" : undefined}
             className="object-cover"
           />
         </motion.span>
@@ -224,7 +184,7 @@ function DesktopCard({
         {/* Collapsed label */}
         <span
           aria-hidden="true"
-          className={`absolute inset-x-0 bottom-5 truncate px-4 text-center text-sm font-semibold transition-opacity duration-200 ${tone.title} ${
+          className={`absolute inset-x-2 bottom-5 mx-auto w-fit max-w-[calc(100%-1rem)] truncate rounded-full bg-white/85 px-3 py-1 text-center text-sm font-semibold text-[#0F172A] shadow-sm backdrop-blur-md transition-opacity duration-200 ${
             active ? "opacity-0" : "opacity-100"
           }`}
         >
@@ -239,30 +199,22 @@ function DesktopCard({
             duration: reduceMotion ? 0 : 0.25,
             delay: active && !reduceMotion ? 0.12 : 0,
           }}
-          className="absolute bottom-5 left-5 flex w-[320px] flex-col gap-1.5"
+          className="absolute bottom-5 left-5 flex w-[320px] max-w-[calc(100%-270px-2.5rem)] flex-col items-start gap-1.5 rounded-2xl bg-white/85 p-4 shadow-sm backdrop-blur-md"
         >
-          <span
-            className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone.badge}`}
-          >
+          <span className="w-fit rounded-full bg-[#0F2342] px-2.5 py-0.5 text-xs font-semibold text-white">
             {conditionLabel(product)}
           </span>
-          <span
-            className={`text-2xl font-semibold tracking-tight ${tone.title}`}
-          >
+          <span className="text-2xl font-semibold tracking-tight text-[#0F172A]">
             {product.model}
           </span>
-          <span className={`text-sm ${tone.meta}`}>
+          <span className="text-sm text-slate-700">
             {product.storage} · {product.color}
           </span>
-          <span className="mt-1 flex items-center justify-between gap-3">
-            <span className={`text-xl font-semibold ${tone.title}`}>
-              {formatPrice(product.price, product.currency)}
-            </span>
-            <span
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${tone.cta}`}
-            >
-              Ver detalle
-            </span>
+          <span className="mt-1 text-xl font-semibold text-[#0F172A]">
+            {formatPrice(product.price, product.currency)}
+          </span>
+          <span className="mt-1 w-fit rounded-full bg-[#0F2342] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1A365D]">
+            Ver detalle
           </span>
         </motion.span>
       </button>
@@ -274,8 +226,13 @@ function MobileSnapCarousel({ products, onSelect }: ViewProps) {
   return (
     <div className="-mx-4 md:hidden">
       <ul className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {products.map((product) => (
-          <MobileCard key={product.id} product={product} onSelect={onSelect} />
+        {products.map((product, index) => (
+          <MobileCard
+            key={product.id}
+            eager={index === 0}
+            product={product}
+            onSelect={onSelect}
+          />
         ))}
       </ul>
     </div>
@@ -283,15 +240,16 @@ function MobileSnapCarousel({ products, onSelect }: ViewProps) {
 }
 
 function MobileCard({
+  eager,
   product,
   onSelect,
 }: {
+  eager?: boolean;
   product: Product;
   onSelect: (product: Product) => void;
 }) {
   const reduceMotion = useReducedMotion();
   const src = bannerSrc(product);
-  const tone = TONE_CLASSES[useBackdropTone(src)];
 
   return (
     <motion.li
@@ -315,22 +273,21 @@ function MobileCard({
             alt={`${product.model} ${product.color}`}
             fill
             sizes="(max-width: 768px) 72vw, 300px"
+            loading={eager ? "eager" : undefined}
             className="object-cover object-[50%_55%]"
           />
         </span>
-        <span className="relative flex flex-col gap-1 p-4">
-          <span
-            className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone.badge}`}
-          >
+        <span className="relative m-2 flex flex-col gap-1 rounded-2xl bg-white/85 p-3 shadow-sm backdrop-blur-md">
+          <span className="w-fit rounded-full bg-[#0F2342] px-2.5 py-0.5 text-xs font-semibold text-white">
             {conditionLabel(product)}
           </span>
-          <span className={`text-lg font-semibold ${tone.title}`}>
+          <span className="text-lg font-semibold text-[#0F172A]">
             {product.model}
           </span>
-          <span className={`text-sm ${tone.meta}`}>
+          <span className="text-sm text-slate-700">
             {product.storage} · {product.color}
           </span>
-          <span className={`mt-1 text-lg font-semibold ${tone.title}`}>
+          <span className="mt-1 text-lg font-semibold text-[#0F172A]">
             {formatPrice(product.price, product.currency)}
           </span>
         </span>

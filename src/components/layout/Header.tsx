@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import Image from "next/image";
-import { MessageCircle, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 
 interface HeaderProps {
   searchValue?: string;
@@ -108,7 +109,7 @@ export function Header({
           aria-label="Escribinos por WhatsApp"
           className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-[#16A34A] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#15803D] sm:px-4"
         >
-          <MessageCircle className="size-5" aria-hidden="true" />
+          <WhatsAppIcon className="size-5" />
           <span className="hidden sm:inline">WhatsApp</span>
         </a>
       </div>

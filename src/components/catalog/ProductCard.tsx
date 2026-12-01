@@ -52,7 +52,9 @@ function WhatsAppIcon({ className }: { className?: string }) {
 }
 
 const ICON_BUTTON =
-  "flex size-10 shrink-0 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#0F2342] focus-visible:ring-offset-2";
+  "flex h-9 flex-1 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#0F2342] focus-visible:ring-offset-2 sm:size-10 sm:flex-none sm:shrink-0";
+const BADGE =
+  "rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-[#0F2342] shadow-sm backdrop-blur-sm sm:px-2.5 sm:py-1 sm:text-xs";
 
 export function ProductCard({
   product,
@@ -65,85 +67,88 @@ export function ProductCard({
   const label = `${product.model} ${product.storage}`;
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white transition-shadow hover:shadow-md">
+    <article className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:shadow-md sm:rounded-3xl">
       <div className="relative aspect-[4/5] w-full bg-[#F5F5F7]">
         <Image
           src={src}
           alt={`${product.model} ${product.color}`}
           fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+          sizes="(max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
           className={`object-cover ${soldOut ? "opacity-60 grayscale" : ""}`}
         />
-        <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-[#0F2342] shadow-sm backdrop-blur-sm">
-          {product.condition}
-        </span>
-        {soldOut && (
-          <span className="absolute top-3 right-3 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-[#0F2342] shadow-sm backdrop-blur-sm">
-            Agotado
-          </span>
-        )}
+        <div className="absolute inset-x-2 top-2 flex flex-wrap items-start justify-between gap-1 sm:inset-x-3 sm:top-3">
+          <span className={BADGE}>{product.condition}</span>
+          {soldOut && <span className={BADGE}>Agotado</span>}
+        </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-4">
+      <div className="flex flex-1 flex-col gap-2 p-2.5 sm:gap-3 sm:p-4">
         <div className="flex flex-col gap-1">
-          <h3 className="text-lg leading-tight font-semibold text-[#0F172A]">
+          <h3 className="text-sm leading-tight font-semibold text-[#0F172A] sm:text-base">
             {product.model}
           </h3>
-          <p className="text-sm text-slate-600">
+          <p className="text-[11px] text-slate-600 sm:text-xs">
             {product.storage} · {product.color}
           </p>
-          <p className="flex items-center gap-1.5 text-sm text-slate-600">
-            <BatteryFull aria-hidden="true" className="size-4 text-[#0F2342]" />
+          <p className="flex items-center gap-1 text-[11px] text-slate-600 sm:gap-1.5 sm:text-xs">
+            <BatteryFull
+              aria-hidden="true"
+              className="size-3.5 text-[#0F2342] sm:size-4"
+            />
             <span>Batería {product.batteryHealth}%</span>
           </p>
         </div>
 
-        <p
-          className={`text-xl font-semibold ${
-            soldOut ? "text-slate-500" : "text-[#0F172A]"
-          }`}
-        >
-          {formatPrice(product.price, product.currency)}
-        </p>
+        <div className="mt-auto flex flex-col gap-2 sm:gap-3">
+          <p
+            className={`text-base font-semibold sm:text-xl ${
+              soldOut ? "text-slate-500" : "text-[#0F172A]"
+            }`}
+          >
+            {formatPrice(product.price, product.currency)}
+          </p>
 
-        <div className="mt-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenDetails(product)}
-            aria-label={`Más info de ${label}`}
-            className="h-10 flex-1 rounded-full bg-[#0F2342] px-4 text-sm font-semibold text-white outline-none transition-colors hover:bg-[#1A365D] focus-visible:ring-2 focus-visible:ring-[#0F2342] focus-visible:ring-offset-2"
-          >
-            Más info
-          </button>
-          <a
-            href={instagramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Instagram de JVK Alta Gama"
-            className={`${ICON_BUTTON} border border-slate-200 bg-white text-[#0F2342] hover:bg-[#EBF0F7]`}
-          >
-            <InstagramIcon className="size-5" />
-          </a>
-          {soldOut ? (
-            <span
-              aria-disabled="true"
-              aria-label={`${label} agotado, consulta no disponible`}
-              role="link"
-              className={`${ICON_BUTTON} cursor-not-allowed bg-slate-200 text-slate-400`}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <button
+              type="button"
+              onClick={() => onOpenDetails(product)}
+              aria-label={`Más info de ${label}`}
+              className="h-9 w-full rounded-full bg-[#0F2342] px-4 text-sm font-semibold text-white outline-none transition-colors hover:bg-[#1A365D] focus-visible:ring-2 focus-visible:ring-[#0F2342] focus-visible:ring-offset-2 sm:h-10 sm:w-auto sm:flex-1"
             >
-              <WhatsAppIcon className="size-5" />
-            </span>
-          ) : (
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Consultar por ${label} por WhatsApp`}
-              className={`${ICON_BUTTON} bg-[#16A34A] text-white hover:bg-[#15803D]`}
-            >
-              <WhatsAppIcon className="size-5" />
-            </a>
-          )}
+              Más info
+            </button>
+            <div className="flex gap-2 sm:contents">
+              <a
+                href={instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram de JVK Alta Gama"
+                className={`${ICON_BUTTON} border border-slate-200 bg-white text-[#0F2342] hover:bg-[#EBF0F7]`}
+              >
+                <InstagramIcon className="size-5" />
+              </a>
+              {soldOut ? (
+                <span
+                  aria-disabled="true"
+                  aria-label={`${label} agotado, consulta no disponible`}
+                  role="link"
+                  className={`${ICON_BUTTON} cursor-not-allowed bg-slate-200 text-slate-400`}
+                >
+                  <WhatsAppIcon className="size-5" />
+                </span>
+              ) : (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Consultar por ${label} por WhatsApp`}
+                  className={`${ICON_BUTTON} bg-[#16A34A] text-white hover:bg-[#15803D]`}
+                >
+                  <WhatsAppIcon className="size-5" />
+                </a>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </article>
