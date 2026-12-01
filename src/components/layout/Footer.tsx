@@ -13,8 +13,8 @@ const FALLBACK_INSTAGRAM_URL = "https://www.instagram.com/";
 
 // Completar `href` con el portafolio de cada dev cuando esté disponible.
 const DEVELOPERS: { name: string; href?: string }[] = [
-  { name: "[Dev 1]" },
-  { name: "[Dev 2]" },
+  { name: "Judith Griselda Escalante" },
+  { name: "Victor Yapura Fuenzalida" },
 ];
 
 const TRUST_ITEMS: {
