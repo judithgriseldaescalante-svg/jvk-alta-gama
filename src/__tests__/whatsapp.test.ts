@@ -3,6 +3,7 @@ import { products } from "@/data/products";
 import {
   FALLBACK_WHATSAPP_NUMBER,
   buildGeneralWhatsAppUrl,
+  buildRestockWhatsAppUrl,
   buildWhatsAppUrl,
   formatPrice,
 } from "@/lib/whatsapp";
@@ -78,6 +79,34 @@ describe("buildWhatsAppUrl", () => {
     expect(url).toContain("%26"); // &
     expect(url).toContain("%23"); // #
     expect(url).toContain("%0A"); // line breaks
+  });
+});
+
+describe("buildRestockWhatsAppUrl", () => {
+  const soldOut = products.find((p) => p.status === "agotado") as Product;
+
+  it("asks when that model and storage come back in stock", () => {
+    vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "549383434389");
+    const { origin, number, keys, text } = parse(
+      buildRestockWhatsAppUrl(soldOut),
+    );
+    expect(origin).toBe("https://wa.me");
+    expect(number).toBe("549383434389");
+    expect(keys).toEqual(["text"]);
+    expect(text).toContain("JVK Alta Gama");
+    expect(text).toContain(`${soldOut.model} (${soldOut.storage})`);
+    expect(text).toMatch(/agotado/i);
+    expect(text).toMatch(/vuelve a ingresar/i);
+  });
+
+  it("encodes special characters", () => {
+    const url = buildRestockWhatsAppUrl({
+      ...soldOut,
+      model: "iPhone 13 Pro & Max #2",
+    });
+    expect(url).not.toMatch(/[ #¡¿\n]/);
+    expect(url).toContain("%26");
+    expect(parse(url).text).toContain("iPhone 13 Pro & Max #2");
   });
 });
 

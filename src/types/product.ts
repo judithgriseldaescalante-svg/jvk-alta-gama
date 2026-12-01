@@ -36,8 +36,17 @@ export interface Product {
   specs: ProductSpecs;
 }
 
+/**
+ * Inclusive ARS price ranges used by the catalog filter:
+ * - "lte-500k":  price <= 500.000
+ * - "500k-800k": 500.000 <= price <= 800.000
+ * - "gte-800k":  price >= 800.000
+ */
+export type PriceRangeId = "lte-500k" | "500k-800k" | "gte-800k";
+
 export interface CatalogFiltersState {
   model: string | null;
   storage: StorageOption | null;
+  priceRange: PriceRangeId | null;
   search: string;
 }

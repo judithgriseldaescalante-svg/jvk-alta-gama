@@ -52,6 +52,19 @@ export function buildWhatsAppUrl(product: Product): string {
   return toWhatsAppUrl(buildProductMessage(product));
 }
 
+/** Pre-filled message asking when a sold-out model comes back in stock. */
+export function buildRestockMessage(product: Product): string {
+  return [
+    `¡Hola ${BRAND_NAME}! Vi que el ${product.model} (${product.storage}) está agotado.`,
+    "¿Saben cuándo vuelve a ingresar uno? Me gustaría que me avisen.",
+  ].join("\n");
+}
+
+/** WhatsApp link for the "próximos ingresos" button of sold-out devices. */
+export function buildRestockWhatsAppUrl(product: Product): string {
+  return toWhatsAppUrl(buildRestockMessage(product));
+}
+
 /** WhatsApp link for the general contact button (Footer, header, etc.). */
 export function buildGeneralWhatsAppUrl(customMessage?: string): string {
   const message = customMessage?.trim() || DEFAULT_GENERAL_MESSAGE;

@@ -3,13 +3,22 @@
 import { useCallback, useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { products } from "@/data/products";
-import { getAvailableModels, isStorageOption } from "@/lib/filters";
-import type { CatalogFiltersState, StorageOption } from "@/types/product";
+import {
+  getAvailableModels,
+  isPriceRangeId,
+  isStorageOption,
+} from "@/lib/filters";
+import type {
+  CatalogFiltersState,
+  PriceRangeId,
+  StorageOption,
+} from "@/types/product";
 
 /** Query param names shown in the URL (in Spanish, visible to users). */
 export const FILTER_PARAMS = {
   model: "modelo",
   storage: "gb",
+  priceRange: "precio",
   search: "q",
 } as const;
 
@@ -29,6 +38,7 @@ export function parseFiltersFromParams(
   allowedModels: readonly string[] = CATALOG_MODELS,
 ): CatalogFiltersState {
   const model = params.get(FILTER_PARAMS.model)?.trim() ?? "";
+  const priceRange = params.get(FILTER_PARAMS.priceRange)?.trim() ?? "";
   const rawStorage = params.get(FILTER_PARAMS.storage)?.trim() ?? "";
   const storage = /^\d+$/.test(rawStorage) ? `${rawStorage} GB` : rawStorage;
   // Not trimmed on purpose: a controlled input must keep the space the user
@@ -41,6 +51,7 @@ export function parseFiltersFromParams(
   return {
     model: allowedModels.includes(model) ? model : null,
     storage: isStorageOption(storage) ? storage : null,
+    priceRange: isPriceRangeId(priceRange) ? priceRange : null,
     search,
   };
 }
@@ -54,6 +65,7 @@ export function buildFilterQuery(
   const entries: [string, string | null][] = [
     [FILTER_PARAMS.model, filters.model],
     [FILTER_PARAMS.storage, filters.storage],
+    [FILTER_PARAMS.priceRange, filters.priceRange],
     [FILTER_PARAMS.search, filters.search.slice(0, MAX_SEARCH_LENGTH)],
   ];
   for (const [key, value] of entries) {
@@ -64,7 +76,7 @@ export function buildFilterQuery(
 }
 
 /**
- * Catalog filter state backed by the URL (`?modelo=…&gb=…&q=…`), so filters
+ * Catalog filter state backed by the URL (`?modelo=…&gb=…&precio=…&q=…`), so filters
  * survive reloads and can be shared. Updates use `history.replaceState`,
  * which Next.js syncs with `useSearchParams` without a server round trip or
  * scroll jump.
@@ -100,23 +112,34 @@ export function useCatalogFilters() {
     (storage: StorageOption | null) => updateFilters({ storage }),
     [updateFilters],
   );
+  const setPriceRange = useCallback(
+    (priceRange: PriceRangeId | null) => updateFilters({ priceRange }),
+    [updateFilters],
+  );
   const setSearch = useCallback(
     (search: string) => updateFilters({ search }),
     [updateFilters],
   );
   const resetFilters = useCallback(
-    () => updateFilters({ model: null, storage: null, search: "" }),
+    () =>
+      updateFilters({
+        model: null,
+        storage: null,
+        priceRange: null,
+        search: "",
+      }),
     [updateFilters],
   );
 
   const hasActiveFilters = Boolean(
-    filters.model || filters.storage || filters.search,
+    filters.model || filters.storage || filters.priceRange || filters.search,
   );
 
   return {
     filters,
     setModel,
     setStorage,
+    setPriceRange,
     setSearch,
     resetFilters,
     hasActiveFilters,

@@ -1,20 +1,37 @@
 import type { Product, ProductSpecs } from "@/types/product";
 
 /**
- * ─── Imágenes de prueba y cómo reemplazarlas ────────────────────────────────
- * Cada modelo usa un SVG local de referencia en `public/images/products/`
- * (ej. `/images/products/iphone-13-pro.svg`). `next/image` sirve los `.svg`
- * locales sin optimizar de forma automática, así que no rompen y no hace falta
- * tocar `next.config.ts`.
+ * ─── Imágenes: placeholders hoy, fotos reales después ───────────────────────
+ * La UI de Dev 2 usa dos tipos de imagen:
+ *   - `thumbnail` → recorte PNG sin fondo (tira de últimos ingresos).
+ *     Carpeta: `public/images/iPhoneSinFondo-fotos/`
+ *   - `images`    → banners verticales .webp (tarjetas, carrusel y modal).
+ *     Carpeta: `public/images/iPhoneBanners/`
  *
- * Para usar fotos reales de un equipo:
- *   1. Guardá las fotos en `public/images/products/<slug>/`
- *      (ej. `public/images/products/iphone-13-pro-256-azul-sierra/1.webp`).
- *      Recomendado: .webp o .jpg, proporción 3:4, ~1200x1600 px.
- *   2. En ese producto, cambiá `thumbnail` por la foto principal e `images`
- *      por la lista completa de rutas.
+ * Mientras esas carpetas no estén en el repo, cada equipo usa el SVG de su
+ * modelo en `public/images/products/`, así `next/image` nunca da 404.
+ *
+ * Para pasar a las fotos reales de un equipo, agregale `photos` en la lista
+ * de abajo con los nombres EXACTOS de los archivos (espacios, acentos y símbolos se
+ * codifican automáticamente):
+ *
+ *   photos: {
+ *     thumbnail: "iPhone 13 Pro azul.png",
+ *     banners: ["iPhone 13 Pro azul (1).webp", "iPhone 13 Pro azul (2).webp"],
+ *   },
+ *
+ * Recomendado: nombres en minúsculas y con guiones, igual que el `slug`
+ * (ej. `iphone-13-pro-256-azul-sierra.png`), para evitar problemas de
+ * mayúsculas al desplegar en Linux/Vercel.
  * ────────────────────────────────────────────────────────────────────────────
  */
+export const THUMBNAILS_DIR = "/images/iPhoneSinFondo-fotos";
+export const BANNERS_DIR = "/images/iPhoneBanners";
+
+/** Public URL of a file in `public/<dir>/`, with spaces and accents encoded. */
+export const publicImage = (dir: string, fileName: string) =>
+  `${dir}/${encodeURIComponent(fileName)}`;
+
 const imagePath = (file: string) => `/images/products/${file}.svg`;
 
 const PLACEHOLDERS = {
@@ -99,19 +116,30 @@ export const MODEL_SPECS: Record<CatalogModel, ProductSpecs> = {
   },
 };
 
+/** Real photo file names (only the name, not the folder). */
+interface ProductPhotos {
+  thumbnail: string; // PNG in public/images/iPhoneSinFondo-fotos/
+  banners: string[]; // .webp in public/images/iPhoneBanners/
+}
+
 type ProductInput = Omit<
   Product,
   "id" | "model" | "currency" | "thumbnail" | "images" | "specs"
-> & { model: CatalogModel };
+> & { model: CatalogModel; photos?: ProductPhotos };
 
-function buildProduct(input: ProductInput): Product {
+function buildProduct({ photos, ...input }: ProductInput): Product {
   const placeholder = PLACEHOLDERS[input.model];
   return {
     ...input,
     id: input.slug,
     currency: "ARS",
-    thumbnail: placeholder,
-    images: [placeholder, placeholder, placeholder],
+    thumbnail: photos
+      ? publicImage(THUMBNAILS_DIR, photos.thumbnail)
+      : placeholder,
+    images:
+      photos && photos.banners.length > 0
+        ? photos.banners.map((file) => publicImage(BANNERS_DIR, file))
+        : [placeholder, placeholder, placeholder],
     specs: MODEL_SPECS[input.model],
   };
 }
@@ -267,7 +295,7 @@ export const products: Product[] = [
     conditionNotes: "Marcas leves de uso en el marco de acero.",
     description:
       "La puerta de entrada a la gama Pro: triple cámara y 5G a un precio accesible.",
-    price: 550000,
+    price: 480000,
     status: "disponible",
     featured: false,
     createdAt: "2026-11-18",

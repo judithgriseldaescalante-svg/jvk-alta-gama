@@ -6,7 +6,9 @@ import {
   getAvailableModels,
   getAvailableStorages,
   getFeaturedProducts,
+  getLatestProducts,
   getRecentSoldProducts,
+  matchesPriceRange,
   normalizeText,
 } from "@/lib/filters";
 import type { CatalogFiltersState } from "@/types/product";
@@ -60,6 +62,30 @@ describe("filterProducts", () => {
     ).toHaveLength(0);
   });
 
+  it("filters by price range (inclusive ARS ranges)", () => {
+    expect(run({ priceRange: "lte-500k" }).map((p) => p.price)).toEqual([
+      480000,
+    ]);
+    expect(run({ priceRange: "500k-800k" }).map((p) => p.price)).toEqual([
+      720000,
+    ]);
+    expect(
+      run({ priceRange: "500k-800k" }, { includeSold: true })
+        .map((p) => p.price)
+        .sort(),
+    ).toEqual([600000, 650000, 720000]);
+    const expensive = run({ priceRange: "gte-800k" });
+    expect(expensive).toHaveLength(4);
+    expect(expensive.every((p) => p.price >= 800000)).toBe(true);
+  });
+
+  it("combines price range with model and search", () => {
+    expect(
+      run({ model: "iPhone 14 Pro", priceRange: "gte-800k", search: "morado" }),
+    ).toHaveLength(1);
+    expect(run({ model: "iPhone 15", priceRange: "lte-500k" })).toEqual([]);
+  });
+
   it("searches ignoring case and extra spaces", () => {
     const result = run({ search: "  IPHONE    14  " });
     expect(result.map((p) => p.model).sort()).toEqual([
@@ -86,14 +112,34 @@ describe("filterProducts", () => {
     expect(run({ model: "iPhone 15", storage: "512 GB" })).toEqual([]);
     expect(run({ search: "samsung" })).toEqual([]);
     expect(run({ model: "iPhone 99" })).toEqual([]);
+    expect(
+      run({ storage: "512 GB", priceRange: "lte-500k" }, { includeSold: true }),
+    ).toEqual([]);
   });
 
   it("does not mutate the input array", () => {
     const copy = [...products];
     run({ search: "iphone" });
     getFeaturedProducts(products);
+    getLatestProducts(products);
     getRecentSoldProducts(products);
     expect(products).toEqual(copy);
+  });
+});
+
+describe("matchesPriceRange", () => {
+  it("includes both limits in every range", () => {
+    expect(matchesPriceRange(500000, "lte-500k")).toBe(true);
+    expect(matchesPriceRange(500000, "500k-800k")).toBe(true);
+    expect(matchesPriceRange(800000, "500k-800k")).toBe(true);
+    expect(matchesPriceRange(800000, "gte-800k")).toBe(true);
+  });
+
+  it("excludes prices outside each range", () => {
+    expect(matchesPriceRange(500001, "lte-500k")).toBe(false);
+    expect(matchesPriceRange(499999, "500k-800k")).toBe(false);
+    expect(matchesPriceRange(800001, "500k-800k")).toBe(false);
+    expect(matchesPriceRange(799999, "gte-800k")).toBe(false);
   });
 });
 
@@ -124,16 +170,23 @@ describe("catalog helpers", () => {
     expect(getAvailableStorages([])).toEqual([]);
   });
 
-  it("returns featured products with available ones first", () => {
+  it("returns only featured and available products, newest first", () => {
     const featured = getFeaturedProducts(products);
-    expect(featured.length).toBeGreaterThanOrEqual(5);
-    expect(featured.every((p) => p.featured)).toBe(true);
-    const firstSold = featured.findIndex((p) => p.status === "agotado");
-    if (firstSold !== -1) {
-      expect(
-        featured.slice(firstSold).every((p) => p.status === "agotado"),
-      ).toBe(true);
-    }
+    expect(featured.length).toBeGreaterThan(0);
+    expect(featured.every((p) => p.featured && p.status === "disponible")).toBe(
+      true,
+    );
+    const dates = featured.map((p) => p.createdAt);
+    expect(dates).toEqual([...dates].sort().reverse());
+  });
+
+  it("returns available products newest first, with an optional limit", () => {
+    const latest = getLatestProducts(products);
+    expect(latest).toHaveLength(6);
+    expect(latest.every((p) => p.status === "disponible")).toBe(true);
+    const dates = latest.map((p) => p.createdAt);
+    expect(dates).toEqual([...dates].sort().reverse());
+    expect(getLatestProducts(products, 3)).toEqual(latest.slice(0, 3));
   });
 
   it("returns sold devices newest first, with an optional limit", () => {

@@ -1,5 +1,6 @@
 import type {
   CatalogFiltersState,
+  PriceRangeId,
   Product,
   StorageOption,
 } from "@/types/product";
@@ -7,8 +8,32 @@ import type {
 export const EMPTY_FILTERS: CatalogFiltersState = {
   model: null,
   storage: null,
+  priceRange: null,
   search: "",
 };
+
+/** Price ranges in display order, with their Spanish labels. */
+export const PRICE_RANGES: readonly { id: PriceRangeId; label: string }[] = [
+  { id: "lte-500k", label: "Hasta $500.000" },
+  { id: "500k-800k", label: "$500.000 – $800.000" },
+  { id: "gte-800k", label: "$800.000 o más" },
+];
+
+export function isPriceRangeId(value: unknown): value is PriceRangeId {
+  return PRICE_RANGES.some((range) => range.id === value);
+}
+
+/** Inclusive ARS ranges: 500.000 and 800.000 belong to two ranges each. */
+export function matchesPriceRange(price: number, range: PriceRangeId): boolean {
+  switch (range) {
+    case "lte-500k":
+      return price <= 500_000;
+    case "500k-800k":
+      return price >= 500_000 && price <= 800_000;
+    case "gte-800k":
+      return price >= 800_000;
+  }
+}
 
 /** Every storage option of the contract, from smallest to largest. */
 export const STORAGE_ORDER: readonly StorageOption[] = [
@@ -47,7 +72,7 @@ function searchableText(product: Product): string {
 }
 
 /**
- * Pure catalog filter. Combines model, storage and free-text search
+ * Pure catalog filter. Combines model, storage, price range and free-text search
  * (case/accent insensitive; every word must match model, storage, color
  * or condition). Sold-out devices are hidden unless `includeSold` is set.
  */
@@ -62,6 +87,12 @@ export function filterProducts(
     if (!includeSold && product.status === "agotado") return false;
     if (filters.model && product.model !== filters.model) return false;
     if (filters.storage && product.storage !== filters.storage) return false;
+    if (
+      filters.priceRange &&
+      !matchesPriceRange(product.price, filters.priceRange)
+    ) {
+      return false;
+    }
     if (terms.length === 0) return true;
     const haystack = searchableText(product);
     // "128gb" should also match "128 GB".
@@ -88,18 +119,22 @@ export function getAvailableStorages(products: Product[]): StorageOption[] {
 const byNewest = (a: Product, b: Product) =>
   b.createdAt.localeCompare(a.createdAt);
 
-/**
- * Products for the main carousel: featured ones, available first and then
- * newest first. Sold-out featured devices stay at the end (shown with the
- * "Agotado" badge).
- */
+/** Products for the main carousel: featured and available, newest first. */
 export function getFeaturedProducts(products: Product[]): Product[] {
   return products
-    .filter((p) => p.featured)
-    .sort((a, b) => {
-      if (a.status !== b.status) return a.status === "disponible" ? -1 : 1;
-      return byNewest(a, b);
-    });
+    .filter((p) => p.featured && p.status === "disponible")
+    .sort(byNewest);
+}
+
+/** Available devices, newest first (top "últimos ingresos" strip). */
+export function getLatestProducts(
+  products: Product[],
+  limit?: number,
+): Product[] {
+  const latest = products
+    .filter((p) => p.status === "disponible")
+    .sort(byNewest);
+  return limit === undefined ? latest : latest.slice(0, limit);
 }
 
 /** Sold-out devices for the "últimos vendidos" strip, newest first. */

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MODEL_SPECS, products } from "@/data/products";
+import {
+  BANNERS_DIR,
+  MODEL_SPECS,
+  THUMBNAILS_DIR,
+  products,
+  publicImage,
+} from "@/data/products";
 
 describe("products catalog", () => {
   it("has 10 devices with unique ids and slugs", () => {
@@ -51,7 +57,9 @@ describe("products catalog", () => {
       expect(p.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(Number.isNaN(Date.parse(p.createdAt))).toBe(false);
       for (const src of [p.thumbnail, ...p.images]) {
-        expect(src).toMatch(/^\/images\/products\//);
+        // Local path under /images/, URL-safe (no raw spaces).
+        expect(src).toMatch(/^\/images\//);
+        expect(src).not.toMatch(/\s/);
       }
       expect(p.images.length).toBeGreaterThan(0);
     }
@@ -64,5 +72,20 @@ describe("products catalog", () => {
       expect(includes.length).toBeGreaterThan(0);
       for (const value of Object.values(textSpecs)) expect(value).not.toBe("");
     }
+  });
+
+  it("builds encoded paths for the real photo folders", () => {
+    expect(publicImage(THUMBNAILS_DIR, "iPhone 13 Pro (azul).png")).toBe(
+      "/images/iPhoneSinFondo-fotos/iPhone%2013%20Pro%20(azul).png",
+    );
+    expect(publicImage(BANNERS_DIR, "iphone-15-negro.webp")).toBe(
+      "/images/iPhoneBanners/iphone-15-negro.webp",
+    );
+  });
+
+  it("keeps at least one sold-out device to test the restock flow", () => {
+    expect(
+      products.filter((p) => p.status === "agotado").length,
+    ).toBeGreaterThanOrEqual(1);
   });
 });
