@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" role="img" aria-label="Imagen de referencia de iPhone 13 Pro">
+  <rect width="600" height="800" fill="#f5f5f7"/>
+  <rect x="190" y="120" width="220" height="460" rx="38" fill="#7a9cbf"/>
+  <rect x="202" y="132" width="196" height="436" rx="28" fill="#1d1d1f"/>
+  <rect x="265" y="146" width="70" height="20" rx="10" fill="#000"/>
+  <text x="300" y="650" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="#1d1d1f" text-anchor="middle">iPhone 13 Pro</text>
+  <text x="300" y="692" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="18" fill="#6e6e73" text-anchor="middle">Foto de referencia · JVK Alta Gama</text>
+</svg>
