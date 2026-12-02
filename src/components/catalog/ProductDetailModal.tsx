@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { Product } from "@/types/product";
+import { formatPrice } from "@/lib/whatsapp";
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -21,14 +22,6 @@ interface ProductDetailModalProps {
   whatsappUrl: string;
   restockWhatsappUrl?: string;
   instagramUrl?: string;
-}
-
-function formatPrice(price: number, currency: string): string {
-  return new Intl.NumberFormat("es-AR", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(price);
 }
 
 function InstagramIcon({ className }: { className?: string }) {

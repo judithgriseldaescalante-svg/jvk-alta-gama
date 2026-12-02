@@ -1,38 +1,27 @@
 "use client";
 
-import { useMemo } from "react";
 import Image from "next/image";
 import type { Product } from "@/types/product";
 
 interface LatestArrivalsStripProps {
+  /** Already filtered and sorted (see `getLatestProducts`). */
   products: Product[];
   onSelectProduct: (product: Product) => void;
-  limit?: number;
   recentCount?: number;
 }
 
 export function LatestArrivalsStrip({
   products,
   onSelectProduct,
-  limit = 10,
   recentCount = 3,
 }: LatestArrivalsStripProps) {
-  const latest = useMemo(
-    () =>
-      products
-        .filter((p) => p.status === "disponible")
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, limit),
-    [products, limit],
-  );
-
-  if (latest.length === 0) return null;
+  if (products.length === 0) return null;
 
   return (
     <section aria-label="Últimos ingresos" className="bg-[#F5F5F7]">
       <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <ul className="mx-auto flex w-max items-start gap-6 px-4 py-4">
-          {latest.map((product, index) => (
+          {products.map((product, index) => (
             <li key={product.id} className="shrink-0">
               <button
                 type="button"

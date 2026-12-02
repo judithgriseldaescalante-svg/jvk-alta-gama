@@ -3,20 +3,13 @@
 import Image from "next/image";
 import { BatteryFull } from "lucide-react";
 import type { Product } from "@/types/product";
+import { formatPrice } from "@/lib/whatsapp";
 
 interface ProductCardProps {
   product: Product;
   onOpenDetails: (product: Product) => void;
   whatsappUrl: string;
   instagramUrl: string;
-}
-
-function formatPrice(price: number, currency: string): string {
-  return new Intl.NumberFormat("es-AR", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(price);
 }
 
 function InstagramIcon({ className }: { className?: string }) {
@@ -127,26 +120,23 @@ export function ProductCard({
               >
                 <InstagramIcon className="size-5" />
               </a>
-              {soldOut ? (
-                <span
-                  aria-disabled="true"
-                  aria-label={`${label} agotado, consulta no disponible`}
-                  role="link"
-                  className={`${ICON_BUTTON} cursor-not-allowed bg-slate-200 text-slate-400`}
-                >
-                  <WhatsAppIcon className="size-5" />
-                </span>
-              ) : (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Consultar por ${label} por WhatsApp`}
-                  className={`${ICON_BUTTON} bg-[#16A34A] text-white hover:bg-[#15803D]`}
-                >
-                  <WhatsAppIcon className="size-5" />
-                </a>
-              )}
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={
+                  soldOut
+                    ? `Avisarme cuando vuelva a ingresar ${label} por WhatsApp`
+                    : `Consultar por ${label} por WhatsApp`
+                }
+                className={`${ICON_BUTTON} text-white ${
+                  soldOut
+                    ? "bg-[#0F2342] hover:bg-[#1A365D]"
+                    : "bg-[#16A34A] hover:bg-[#15803D]"
+                }`}
+              >
+                <WhatsAppIcon className="size-5" />
+              </a>
             </div>
           </div>
         </div>

@@ -1,27 +1,12 @@
 "use client";
 
 import { X } from "lucide-react";
-import type { CatalogFiltersState, StorageOption } from "@/types/product";
-
-export type PriceRangeId = "lte-500k" | "500k-800k" | "gte-800k";
-
-export const PRICE_RANGES: { id: PriceRangeId; label: string }[] = [
-  { id: "lte-500k", label: "Hasta $500.000" },
-  { id: "500k-800k", label: "$500.000 – $800.000" },
-  { id: "gte-800k", label: "$800.000 o más" },
-];
-
-/** Rangos inclusivos en ARS: 500.000 y 800.000 pertenecen a dos rangos. */
-export function matchesPriceRange(price: number, range: PriceRangeId): boolean {
-  switch (range) {
-    case "lte-500k":
-      return price <= 500000;
-    case "500k-800k":
-      return price >= 500000 && price <= 800000;
-    case "gte-800k":
-      return price >= 800000;
-  }
-}
+import type {
+  CatalogFiltersState,
+  PriceRangeId,
+  StorageOption,
+} from "@/types/product";
+import { PRICE_RANGES } from "@/lib/filters";
 
 interface CatalogFiltersProps {
   availableModels: string[];
@@ -29,10 +14,9 @@ interface CatalogFiltersProps {
   filters: CatalogFiltersState;
   onModelChange: (model: string | null) => void;
   onStorageChange: (storage: StorageOption | null) => void;
+  onPriceRangeChange: (range: PriceRangeId | null) => void;
   onResetFilters: () => void;
   totalResults?: number;
-  selectedPriceRange?: PriceRangeId | null;
-  onPriceRangeChange?: (range: PriceRangeId | null) => void;
 }
 
 const CHIP_BASE =
@@ -103,15 +87,14 @@ export function CatalogFilters({
   filters,
   onModelChange,
   onStorageChange,
+  onPriceRangeChange,
   onResetFilters,
   totalResults,
-  selectedPriceRange = null,
-  onPriceRangeChange,
 }: CatalogFiltersProps) {
   const hasActiveFilters =
     filters.model !== null ||
     filters.storage !== null ||
-    selectedPriceRange !== null ||
+    filters.priceRange !== null ||
     filters.search.trim() !== "";
 
   return (
@@ -128,17 +111,12 @@ export function CatalogFilters({
         selected={filters.storage}
         onChange={onStorageChange}
       />
-      {onPriceRangeChange && (
-        <ChipGroup
-          label="Precio"
-          options={PRICE_RANGES.map(({ id, label }) => ({
-            value: id,
-            label,
-          }))}
-          selected={selectedPriceRange}
-          onChange={onPriceRangeChange}
-        />
-      )}
+      <ChipGroup
+        label="Precio"
+        options={PRICE_RANGES.map(({ id, label }) => ({ value: id, label }))}
+        selected={filters.priceRange}
+        onChange={onPriceRangeChange}
+      />
       <div className="flex min-h-9 items-center justify-between gap-3">
         {totalResults !== undefined ? (
           <p aria-live="polite" className="text-sm text-slate-600">

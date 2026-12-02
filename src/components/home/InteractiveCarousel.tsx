@@ -1,21 +1,15 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import type { Product } from "@/types/product";
+import { formatPrice } from "@/lib/whatsapp";
 
 interface InteractiveCarouselProps {
+  /** Already filtered and sorted (see `getFeaturedProducts`). */
   products: Product[];
   onSelectProduct: (product: Product) => void;
-}
-
-function formatPrice(price: number, currency: string): string {
-  return new Intl.NumberFormat("es-AR", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(price);
 }
 
 function conditionLabel(product: Product): string {
@@ -67,12 +61,8 @@ export function InteractiveCarousel({
   onSelectProduct,
 }: InteractiveCarouselProps) {
   const isDesktop = useIsDesktop();
-  const featured = useMemo(
-    () => products.filter((p) => p.featured && p.status === "disponible"),
-    [products],
-  );
 
-  if (featured.length === 0) return null;
+  if (products.length === 0) return null;
 
   return (
     <section aria-label="Equipos destacados" className="bg-[#F5F5F7]">
@@ -81,10 +71,10 @@ export function InteractiveCarousel({
           Destacados
         </h2>
         {isDesktop !== false && (
-          <DesktopAccordion products={featured} onSelect={onSelectProduct} />
+          <DesktopAccordion products={products} onSelect={onSelectProduct} />
         )}
         {isDesktop !== true && (
-          <MobileSnapCarousel products={featured} onSelect={onSelectProduct} />
+          <MobileSnapCarousel products={products} onSelect={onSelectProduct} />
         )}
       </div>
     </section>
