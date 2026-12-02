@@ -8,8 +8,8 @@ import type { Product, ProductSpecs } from "@/types/product";
  *   - `images`    → banners verticales .webp (tarjetas, carrusel y modal).
  *     Carpeta: `public/images/iPhoneBanners/`
  *
- * Mientras esas carpetas no estén en el repo, cada equipo usa el SVG de su
- * modelo en `public/images/products/`, así `next/image` nunca da 404.
+ * Los equipos sin `photos` usan el SVG de su modelo en `public/images/products/`,
+ * así `next/image` nunca da 404. Si `banners` está vacío, la galería usa el recorte.
  *
  * Para pasar a las fotos reales de un equipo, agregale `photos` en la lista
  * de abajo con los nombres EXACTOS de los archivos (espacios, acentos y símbolos se
@@ -136,10 +136,11 @@ function buildProduct({ photos, ...input }: ProductInput): Product {
     thumbnail: photos
       ? publicImage(THUMBNAILS_DIR, photos.thumbnail)
       : placeholder,
-    images:
-      photos && photos.banners.length > 0
+    images: photos
+      ? photos.banners.length > 0
         ? photos.banners.map((file) => publicImage(BANNERS_DIR, file))
-        : [placeholder, placeholder, placeholder],
+        : [publicImage(THUMBNAILS_DIR, photos.thumbnail)]
+      : [placeholder, placeholder, placeholder],
     specs: MODEL_SPECS[input.model],
   };
 }
@@ -148,6 +149,7 @@ function buildProduct({ photos, ...input }: ProductInput): Product {
 export const products: Product[] = [
   buildProduct({
     slug: "iphone-15-128-negro",
+    photos: { thumbnail: "iphone-15-128-negro.png", banners: ["iphone-15-128-negro-1.webp"] },
     model: "iPhone 15",
     storage: "128 GB",
     color: "Negro",
@@ -163,6 +165,7 @@ export const products: Product[] = [
   }),
   buildProduct({
     slug: "iphone-14-pro-256-morado-oscuro",
+    photos: { thumbnail: "iphone-14-pro-256-morado-oscuro.png", banners: ["iphone-14-pro-256-morado-oscuro-1.webp", "iphone-14-pro-256-morado-oscuro-2.webp"] },
     model: "iPhone 14 Pro",
     storage: "256 GB",
     color: "Morado oscuro",
@@ -179,6 +182,7 @@ export const products: Product[] = [
   }),
   buildProduct({
     slug: "iphone-14-pro-128-negro-espacial",
+    photos: { thumbnail: "iphone-14-pro-128-negro-espacial.png", banners: [] },
     model: "iPhone 14 Pro",
     storage: "128 GB",
     color: "Negro espacial",
@@ -257,6 +261,7 @@ export const products: Product[] = [
   }),
   buildProduct({
     slug: "iphone-13-128-medianoche",
+    photos: { thumbnail: "iphone-13-128-medianoche.png", banners: ["iphone-13-128-medianoche-1.webp"] },
     model: "iPhone 13",
     storage: "128 GB",
     color: "Medianoche",
@@ -272,6 +277,7 @@ export const products: Product[] = [
   }),
   buildProduct({
     slug: "iphone-12-pro-256-azul-pacifico",
+    photos: { thumbnail: "iphone-12-pro-256-azul-pacifico.png", banners: ["iphone-12-pro-256-azul-pacifico-1.webp", "iphone-12-pro-256-azul-pacifico-2.webp"] },
     model: "iPhone 12 Pro",
     storage: "256 GB",
     color: "Azul Pacífico",
@@ -287,6 +293,7 @@ export const products: Product[] = [
   }),
   buildProduct({
     slug: "iphone-12-pro-128-grafito",
+    photos: { thumbnail: "iphone-12-pro-128-grafito.png", banners: [] },
     model: "iPhone 12 Pro",
     storage: "128 GB",
     color: "Grafito",

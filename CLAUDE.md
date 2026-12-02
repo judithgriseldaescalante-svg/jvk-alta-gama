@@ -34,14 +34,17 @@ Mantener estrictamente esta paleta en toda la interfaz (estilo minimalista inspi
 7. **Variables de entorno:** Número de WhatsApp (`NEXT_PUBLIC_WHATSAPP_NUMBER`) y URL de Instagram (`NEXT_PUBLIC_INSTAGRAM_URL`) deben leerse desde variables de entorno con fallback seguro.
 
 ## Organización de Imágenes Reales (Instagram)
-- Guardar las fotos en `public/images/products/<slug>/` (ej: `public/images/products/iphone-13-pro-256-grafito/1.webp`).
-- El logo de JVK Alta Gama va en `public/images/logo.png` (o `.svg`).
+- Logo: `public/images/logoJVK/LogoJVK.png`.
+- Recortes sin fondo (`thumbnail`, tira de últimos ingresos): `public/images/iPhoneSinFondo-fotos/<slug>.png`.
+- Banners verticales (`images`, tarjetas, carrusel y modal): `public/images/iPhoneBanners/<slug>-<n>.webp`.
+- Nombres en minúsculas, con guiones y sin espacios ni paréntesis (igual al `slug`). Se conectan en `src/data/products.ts` con `photos: { thumbnail, banners }`; un equipo sin `photos` usa el SVG de su modelo en `public/images/products/`.
+- Fotos sin equipo asignado van a `_sin-asignar/` (raíz del repo, en `.gitignore`), nunca dentro de `public/`.
 - Usar siempre `next/image` con `alt` descriptivo del modelo y color.
 
 ## División de Carpetas (Evitar conflictos en Git)
-- **Propiedad de Dev 1 (Datos, Lógica y Tests):** `types/`, `data/`, `lib/`, `hooks/`, `__tests__/`
-- **Propiedad de Dev 2 (UI/UX y Componentes):** `components/layout/`, `components/home/`, `components/catalog/`
-- **Integración compartida:** `app/page.tsx` y `app/layout.tsx` (no modificar sin coordinación previa).
+- **Propiedad de Dev 1 (Datos, Lógica y Tests):** `src/types/`, `src/data/`, `src/lib/`, `src/hooks/`, `src/__tests__/`
+- **Propiedad de Dev 2 (UI/UX y Componentes):** `src/components/layout/`, `src/components/home/`, `src/components/catalog/`
+- **Integración compartida:** `src/app/page.tsx` y `src/app/layout.tsx` (no modificar sin coordinación previa).
 
 ## Convenciones de Código
 - Idioma del código (variables, tipos, archivos): **inglés**.
