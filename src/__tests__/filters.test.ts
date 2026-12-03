@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { products } from "@/data/products";
+import { sampleProducts as products } from "./fixtures/sampleProducts";
 import {
   EMPTY_FILTERS,
   filterProducts,
@@ -170,20 +170,35 @@ describe("catalog helpers", () => {
     expect(getAvailableStorages([])).toEqual([]);
   });
 
-  it("returns only featured and available products, newest first", () => {
+  it("returns the 5 latest arrivals for the carousel, sold out included", () => {
     const featured = getFeaturedProducts(products);
-    expect(featured.length).toBeGreaterThan(0);
-    expect(featured.every((p) => p.featured && p.status === "disponible")).toBe(
-      true,
-    );
-    const dates = featured.map((p) => p.createdAt);
-    expect(dates).toEqual([...dates].sort().reverse());
+    expect(featured.map((p) => p.createdAt)).toEqual([
+      "2026-11-28",
+      "2026-11-27",
+      "2026-11-25",
+      "2026-11-24",
+      "2026-11-22",
+    ]);
+    expect(getFeaturedProducts(products, 3)).toEqual(featured.slice(0, 3));
   });
 
-  it("returns available products newest first, with an optional limit", () => {
+  it("keeps sold-out devices in the carousel when they are the newest", () => {
+    const soldOutNewest = {
+      ...products[0],
+      id: "nuevo-agotado",
+      status: "agotado" as const,
+      featured: false,
+      createdAt: "2026-12-01",
+    };
+    const featured = getFeaturedProducts([...products, soldOutNewest]);
+    expect(featured).toHaveLength(5);
+    expect(featured[0].id).toBe("nuevo-agotado");
+  });
+
+  it("returns every product newest first, sold out included, with an optional limit", () => {
     const latest = getLatestProducts(products);
-    expect(latest).toHaveLength(6);
-    expect(latest.every((p) => p.status === "disponible")).toBe(true);
+    expect(latest).toHaveLength(products.length);
+    expect(latest.some((p) => p.status === "agotado")).toBe(true);
     const dates = latest.map((p) => p.createdAt);
     expect(dates).toEqual([...dates].sort().reverse());
     expect(getLatestProducts(products, 3)).toEqual(latest.slice(0, 3));

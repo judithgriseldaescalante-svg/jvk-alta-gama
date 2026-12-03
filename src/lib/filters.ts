@@ -119,21 +119,30 @@ export function getAvailableStorages(products: Product[]): StorageOption[] {
 const byNewest = (a: Product, b: Product) =>
   b.createdAt.localeCompare(a.createdAt);
 
-/** Products for the main carousel: featured and available, newest first. */
-export function getFeaturedProducts(products: Product[]): Product[] {
-  return products
-    .filter((p) => p.featured && p.status === "disponible")
-    .sort(byNewest);
+/** Cantidad de equipos del carrusel principal. */
+export const FEATURED_LIMIT = 5;
+
+/**
+ * Equipos del carrusel principal: los últimos ingresos (por `createdAt`),
+ * disponibles o agotados, del más nuevo al más viejo. Los agotados se
+ * muestran igual para que la UI ofrezca consultar por su reingreso.
+ */
+export function getFeaturedProducts(
+  products: Product[],
+  limit: number = FEATURED_LIMIT,
+): Product[] {
+  return [...products].sort(byNewest).slice(0, limit);
 }
 
-/** Available devices, newest first (top "últimos ingresos" strip). */
+/**
+ * Tira superior de "últimos ingresos": todos los equipos, disponibles o
+ * agotados, del más nuevo al más viejo (por `createdAt`).
+ */
 export function getLatestProducts(
   products: Product[],
   limit?: number,
 ): Product[] {
-  const latest = products
-    .filter((p) => p.status === "disponible")
-    .sort(byNewest);
+  const latest = [...products].sort(byNewest);
   return limit === undefined ? latest : latest.slice(0, limit);
 }
 

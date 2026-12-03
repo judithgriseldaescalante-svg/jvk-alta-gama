@@ -18,10 +18,10 @@ describe("parseFiltersFromParams", () => {
   it("reads valid modelo, gb and q values", () => {
     expect(
       parseFiltersFromParams(
-        params("modelo=iPhone+13+Pro&gb=256+GB&precio=gte-800k&q=azul"),
+        params("modelo=iPhone+15+Pro&gb=256+GB&precio=gte-800k&q=azul"),
       ),
     ).toEqual({
-      model: "iPhone 13 Pro",
+      model: "iPhone 15 Pro",
       storage: "256 GB",
       priceRange: "gte-800k",
       search: "azul",
